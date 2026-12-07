@@ -1,0 +1,16 @@
+{
+  "id": "netease-music",
+  "name": "网易云音乐",
+  "version": "0.1.0",
+  "description": "网易云音乐浮窗播放器：搜索/歌单/歌词/队列/扫码登录",
+  "author": "ai-sherry-dev",
+  "category": "user",
+  "main": "index.js",
+  "apiVersion": 4,
+  "icon": "assets/icon.svg",
+  "entries": {
+    "backend": "index.js",
+    "frontend": "frontend/dist"
+  },
+  "permissions": ["net", "fs", "http"]
+}

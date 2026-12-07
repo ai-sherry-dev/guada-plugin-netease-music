@@ -1,0 +1,14 @@
+{
+  "name": "guada-plugin-netease-music",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GuaDa 网易云音乐浮窗播放器插件",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
