@@ -910,9 +910,15 @@
       // ── 拖拽 ───────────────────────────────────────────────────────────────
       function onDragStart(event) {
         if (event.button !== undefined && event.button !== 0) return;
+        if (dragState) return;
         const target = event.target;
         if (target && typeof target.closest === 'function') {
           if (target.closest('button, input, select, textarea, a')) return;
+        }
+        try {
+          event.currentTarget?.setPointerCapture?.(event.pointerId);
+        } catch {
+          /* ignore */
         }
         const element = state.mini ? miniRef.value : windowRef.value;
         const rect = element ? element.getBoundingClientRect() : null;
@@ -952,6 +958,8 @@
       function onDragEnd() {
         dragState = null;
         window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
         try {
           localStorage.setItem(POS_KEY, JSON.stringify({ x: pos.x, y: pos.y }));
         } catch {
@@ -1805,6 +1813,8 @@
         window.removeEventListener('resize', onResize);
         document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
         clearMediaSession();
         const a = audioRef.value;
         if (a) {
