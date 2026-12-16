@@ -190,6 +190,9 @@
     },
     setup(props) {
       const pid = computed(() => props.pluginId || PLUGIN_ID);
+      // 宿主支持标题栏图标时不再渲染右下角圆盘；旧宿主回退保留入口。
+      const hasTitlebarIcon =
+        !!(props.host && typeof props.host.registerTitlebarAction === 'function');
 
       function call(method, args) {
         if (props.host && typeof props.host.call === 'function') {
@@ -293,6 +296,7 @@
       const miniRef = ref(null);
       const lyricBoxRef = ref(null);
       const cookieInput = ref(null);
+      const rootZ = ref(0);
 
       let styleEl = null;
       let saveTimer = null;
@@ -300,6 +304,7 @@
       let toastTimer = null;
       let dragState = null;
       let pendingSeek = 0;
+      let disposeTitlebarAction = null;
 
       const currentSong = computed(() =>
         state.index >= 0 && state.index < state.queue.length ? state.queue[state.index] : null,
@@ -1083,6 +1088,19 @@
         );
       }
 
+      function bringRootToFront() {
+        // 标题栏图标点击时把当前插件根节点压到另一个插件窗口之上；
+        // 仍处于宿主 overlay 的 z-index 120 堆叠上下文内，不会盖过弹窗。
+        rootZ.value = 1000 + (Date.now() % 1000000);
+      }
+
+      function openFromTitlebar() {
+        state.visible = true;
+        state.mini = false;
+        bringRootToFront();
+        nextTick(clampPos);
+      }
+
       // ── 渲染：播放页 ───────────────────────────────────────────────────────
       function renderPlay() {
         const song = currentSong.value;
@@ -1788,6 +1806,12 @@
         styleEl.dataset.gdncm = '1';
         styleEl.textContent = CSS;
         document.head.append(styleEl);
+        if (hasTitlebarIcon) {
+          disposeTitlebarAction = props.host.registerTitlebarAction(
+            pid.value,
+            openFromTitlebar,
+          );
+        }
 
         setupMediaSession();
         clampPos();
@@ -1808,6 +1832,8 @@
       onUnmounted(() => {
         void saveNow();
         stopQr();
+        disposeTitlebarAction?.();
+        disposeTitlebarAction = null;
         if (toastTimer) clearTimeout(toastTimer);
         if (saveTimer) clearTimeout(saveTimer);
         window.removeEventListener('resize', onResize);
@@ -1834,25 +1860,32 @@
       });
 
       return () =>
-        h('div', { class: 'gdncm-root' }, [
-          h('audio', {
-            ref: audioRef,
-            preload: 'auto',
-            onTimeupdate,
-            onLoadedmetadata,
-            onCanplay,
-            onEnded,
-            onError: onAudioError,
-            onPlay,
-            onPause,
-          }),
-          !state.visible
-            ? renderDisc()
-            : state.mini
-              ? renderMini()
-              : renderWindow(),
-          renderToast(),
-        ]);
+        h(
+          'div',
+          {
+            class: 'gdncm-root',
+            style: rootZ.value ? { zIndex: String(rootZ.value) } : {},
+          },
+          [
+            h('audio', {
+              ref: audioRef,
+              preload: 'auto',
+              onTimeupdate,
+              onLoadedmetadata,
+              onCanplay,
+              onEnded,
+              onError: onAudioError,
+              onPlay,
+              onPause,
+            }),
+            !state.visible
+              ? (hasTitlebarIcon ? null : renderDisc())
+              : state.mini
+                ? renderMini()
+                : renderWindow(),
+            renderToast(),
+          ],
+        );
     },
   };
 

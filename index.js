@@ -43,7 +43,7 @@ class NeteaseMusicPlugin {
     this.manifest = {
       id: PLUGIN_ID,
       name: '网易云音乐',
-      version: '0.1.0',
+      version: '0.1.3',
       description: '网易云音乐浮窗播放器：搜索/歌单/歌词/队列/扫码登录',
       category: 'user',
       apiVersion: 4,
@@ -72,6 +72,16 @@ class NeteaseMusicPlugin {
       mode: 'single',
       order: 120,
       loadMode: 'immediate',
+      meta: { label: '%neteaseMusic.name%' },
+    });
+
+    // 标题栏图标：宿主只消费 meta；点击动作由 overlay 通过 host.registerTitlebarAction 注册。
+    api.registerSlot({
+      name: 'shell.titlebar',
+      component: 'MusicOverlay',
+      mode: 'single',
+      order: 120,
+      loadMode: 'lazy',
       meta: { label: '%neteaseMusic.name%' },
     });
   }
